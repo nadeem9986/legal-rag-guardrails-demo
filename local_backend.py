@@ -22,10 +22,15 @@ def _get_models():
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
         from langchain_community.embeddings import HuggingFaceEmbeddings
-        name = os.getenv("DEMO_LLM", "Qwen/Qwen2.5-0.5B-Instruct")
+        name = os.getenv("DEMO_LLM", "Qwen/Qwen2.5-3B-Instruct")
         _models["emb"] = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
         _models["tok"] = AutoTokenizer.from_pretrained(name)
-        _models["lm"] = AutoModelForCausalLM.from_pretrained(name, dtype=torch.bfloat16)
+        if torch.cuda.is_available() and os.getenv("DEMO_DEVICE", "cuda") == "cuda":
+            from transformers import BitsAndBytesConfig
+            q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16)
+            _models["lm"] = AutoModelForCausalLM.from_pretrained(name, quantization_config=q, device_map={"": 0})
+        else:
+            _models["lm"] = AutoModelForCausalLM.from_pretrained(name, dtype=torch.bfloat16)
     return _models
 
 
@@ -51,7 +56,7 @@ class LocalLLM:
         else:  # list of langchain messages
             role = {"system": "system", "human": "user", "ai": "assistant"}
             msgs = [{"role": role.get(x.type, "user"), "content": x.content} for x in prompt]
-        ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+        ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True).to(lm.device)
         greedy = os.getenv("DEMO_GREEDY", "0") == "1"
         kw = dict(max_new_tokens=int(os.getenv("DEMO_MAX_NEW_TOKENS", "220")))
         if greedy or self.t <= 0:
