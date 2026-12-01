@@ -142,6 +142,10 @@ class PineconeRAGEngine:
             raise ValueError("Vector store not initialized. Load or create index first.")
         
         trace = []   # what each check decided, shown in the UI and the comparison
+        hit = G.screen_input(question)
+        if hit:
+            trace.append({"step": "input guard", "detail": "blocked before the model: " + hit[0]})
+            return {"answer": hit[1], "sources": [], "trace": trace}
         try:
             # Search for relevant documents
             results = self.vector_store.similarity_search_with_score(question, k=k)
@@ -162,7 +166,9 @@ class PineconeRAGEngine:
                 results = kept
                 if not results:
                     trace.append({"step": "refuse", "detail": "nothing passed the bar: fixed reply, model not called, no source links"})
-                    return {"answer": G.NO_ANSWER, "sources": [], "trace": trace}
+                    trace[-1]["detail"] = "nothing passed the document bar (input guard already passed)"
+                    trace.append({"step": "general answer", "detail": "no document matched; input guard passed; model answers without reference text, no source links"})
+                    return self._general_answer(question, temperature, trace)
             elif not results:
                 return {
                     "answer": "I couldn't find any relevant information to answer your question.",
@@ -239,6 +245,12 @@ HELPFUL RESPONSE:"""
                 "answer": f"Error processing query: {str(e)}",
                 "sources": [], "trace": trace
             }
+
+    def _general_answer(self, question, temperature, trace):
+        from langchain_core.messages import SystemMessage, HumanMessage
+        msgs = [SystemMessage(content=G.GENERAL_RULES), HumanMessage(content="<question>\n" + question + "\n</question>")]
+        text = self.llm.bind(temperature=temperature).invoke(msgs).content
+        return {"answer": G.GENERAL_NOTE + "\n\n" + text, "sources": [], "trace": trace}
 
     def get_index_stats(self) -> Dict:
         """Get statistics about the Pinecone index"""
