@@ -238,7 +238,7 @@ def main():
                             st.markdown(f"**{t['step']}**: {G.esc(t['detail'])}", unsafe_allow_html=True)
                 
                 if message.get('sources'):
-                    with st.expander("📎 View Sources"):
+                    with st.expander("📎 Sources (proof)", expanded=True):
                         unique_sources = []
                         seen_urls = set()
                         for s in message['sources']:
