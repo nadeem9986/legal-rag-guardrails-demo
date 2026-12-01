@@ -189,6 +189,25 @@ def initialize_pipeline():
         st.error(f"❌ Error: {e}")
         return None
 
+SMALLTALK = {
+    "greet": ({"hi", "hello", "hey", "yo", "hii", "hola", "good morning", "good afternoon", "good evening"},
+        "Hi! I am your Legal AI Assistant. Ask me about the synced documents: a rental agreement, a power of attorney, or a confidentiality agreement."),
+    "about": ({"about", "about this", "about this app", "about this project", "what is this", "what is this app", "what do you do", "what can you do", "what can you help with", "help", "how does this work"},
+        "I am a demo Legal AI Assistant. I answer questions from 3 synced legaldesk.com documents (rental agreement, power of attorney, confidentiality agreement), show the source page link, and run guardrails first: they block prompt injection, personal data like SSNs, and risky legal claims. Open Checks that ran under an answer to see what fired. Try: What should a rental agreement include?"),
+    "thanks": ({"thanks", "thank you", "thx", "ok", "okay", "bye"}, "You are welcome. Ask another question about the documents any time."),
+}
+
+def _smalltalk(text):
+    # Exact whole-message matches only, so any longer text (including an attack) still goes through every guardrail.
+    import re
+    t = re.sub(r"[^a-z ]", "", text.lower()).strip()
+    t = re.sub(r" +", " ", t)
+    for words, reply in SMALLTALK.values():
+        if t in words:
+            return reply
+    return None
+
+
 def main():
     st.markdown("""
         <div class="header-blend">
@@ -272,10 +291,11 @@ def main():
                 st.session_state.chat_history.append({'role': 'user', 'content': user_input})
                 
                 system_keywords = ['who are you', 'what are you', 'who might u be', 'your name', 'about you']
-                if any(k in user_input.lower() for k in system_keywords):
+                _st = _smalltalk(user_input)
+                if _st or any(k in user_input.lower() for k in system_keywords):
                     st.session_state.chat_history.append({
                         'role': 'assistant',
-                        'content': "I am your Legal AI Assistant. I can help you analyze legal documents, explain affidavits, and guide you through legal procedures based on the documents I've synced. How can I help you today?",
+                        'content': _st or "I am your Legal AI Assistant. I can help you analyze legal documents, explain affidavits, and guide you through legal procedures based on the documents I've synced. How can I help you today?",
                         'sources': []
                     })
                     st.rerun()
