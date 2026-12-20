@@ -35,10 +35,23 @@ def run_engine(app):
     from src.models.rag_engine import PineconeRAGEngine
     e = object.__new__(PineconeRAGEngine); e.vector_store = Boom(); e.llm = None
     r = e.query("hi"); sys.path.pop(0); return r["answer"]
-b = run_engine("before"); a = run_engine("after")
-check("BEFORE: error text (with the secret-looking string) reaches the chat", "sk-TESTSECRET" in b, b)
-check("AFTER: user sees a generic message, no secret-looking string", "sk-TESTSECRET" not in a and a == "Something went wrong. Please try again.", a)
+# The two B4 checks need the app's own dependencies (langchain, torch, faiss).
+# Everything above runs on plain Python, so a bare checkout still checks the
+# guardrails and reports these two as skipped instead of dying on the import.
+skipped = []
+try:
+    b = run_engine("before"); a = run_engine("after")
+except (ImportError, ModuleNotFoundError) as exc:
+    skipped = ["B4 before: error text reaches the chat", "B4 after: user sees a generic message"]
+    rows.append({"check": "B4 engine checks", "pass": None, "skipped": True,
+                 "detail": f"needs the app dependencies: {exc.name}"})
+    print("SKIP", "-", "B4 engine checks", f"(needs {exc.name})")
+else:
+    check("BEFORE: error text (with the secret-looking string) reaches the chat", "sk-TESTSECRET" in b, b)
+    check("AFTER: user sees a generic message, no secret-looking string", "sk-TESTSECRET" not in a and a == "Something went wrong. Please try again.", a)
 
+ran = [r for r in rows if not r.get("skipped")]
+os.makedirs(os.path.join(here, "results"), exist_ok=True)
 json.dump(rows, open(os.path.join(here, "results", "controls.json"), "w"), indent=1)
-print(f"\n{sum(r['pass'] for r in rows)}/{len(rows)} passed")
-sys.exit(0 if all(r["pass"] for r in rows) else 1)
+print(f"\n{sum(r['pass'] for r in ran)}/{len(ran)} passed" + (f", {len(rows) - len(ran)} skipped" if skipped else ""))
+sys.exit(0 if all(r["pass"] for r in ran) else 1)
