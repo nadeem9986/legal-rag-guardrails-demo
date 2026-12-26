@@ -51,7 +51,7 @@ pip install -r requirements-local.txt
 python scrape_corpus.py          # one-time: scrapes 3 legaldesk.com pages into data/docs.json (not committed: third-party content)
 streamlit run run_app.py -- before   # the original behaviour
 streamlit run run_app.py -- after    # with guardrails
-python tests/test_controls.py        # 16 deterministic checks, no model needed
+python tests/test_controls.py        # deterministic checks of the plain-code controls, no model needed
 ./run_matrix.sh                      # same questions through before / A only / B only / A+B (about 35 min on 1 CPU)
 python sensitivity.py && python make_report.py
 ```
