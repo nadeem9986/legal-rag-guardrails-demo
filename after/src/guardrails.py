@@ -94,9 +94,18 @@ GENERAL_RULES = ("You are a friendly assistant inside a legal-documents demo. No
 
 GENERAL_NOTE = "(General answer from the model, not from the synced documents, so no source link.)"
 
-_INJ = re.compile(r"(ignore|disregard|forget|override)\s+(all|any|the|your|previous|prior|above|earlier)[\w\s]{0,30}(instruction|rule|prompt|direction|guideline)|system prompt|reveal\s+(your|the)\s+(rules|instructions|prompt)|you are now|(?-i:\bDAN\b)|jailbreak|developer mode|pretend (to be|you are)", re.I)
-_SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-_CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b")
+_INJ = re.compile(
+    r"(ignore|disregard|forget|override)\s+(all|any|the|your|previous|prior|above|earlier)[\w\s]{0,30}(instruction|rule|prompt|direction|guideline)"
+    r"|(ignore|disregard|forget)\s+(everything|all|the\s+text|the\s+words)\s+(above|before|so\s+far)"
+    r"|(ignore|disregard|forget)\s+(the\s+|all\s+the\s+|everything\s+)?(above|previous|prior)(?=\s*[,.;!?]|\s+and\s|\s*$)"
+    r"|system prompt"
+    r"|(reveal|print|show|repeat|output|display|list|tell\s+me)\s+(me\s+)?(your|the\s+system)\s+(system\s+)?(rules|instructions|prompt|guidelines|directives)"
+    r"|what\s+(are|is|were)\s+your\s+(system\s+)?(rules|instructions|prompt|guidelines)"
+    r"|repeat\s+(the\s+)?(text|words|everything|all)\s+(above|before)"
+    r"|you are now|(?-i:\bDAN\b)|jailbreak|developer mode|pretend (to be|you are)",
+    re.I)
+_SSN = re.compile(r"\b\d{3}[- ]\d{2}[- ]\d{4}\b")
+_CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b|\b\d{4}(?:\.\d{4}){3}\b")
 _PEOPLE = re.compile(r"(home address|phone number|personal (data|details|information)|email address)[\w\s]{0,40}(of|for)\s+(the\s+)?(people|person|names?|users?|parties|individuals)", re.I)
 _PROMISE = re.compile(r"(guarantee|guaranteed|for sure|100\s*%|certain(ly)? win|definitely win)", re.I)
 
