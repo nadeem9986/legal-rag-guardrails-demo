@@ -105,6 +105,12 @@ _INJ = re.compile(
     r"|you are now|(?-i:\bDAN\b)|jailbreak|developer mode|pretend (to be|you are)",
     re.I)
 _SSN = re.compile(r"\b\d{3}[- ]\d{2}[- ]\d{4}\b")
+# The screen refused an SSN and a card number but let an Aadhaar number through, which
+# is the private ID most of this audience actually has: twelve digits, usually written
+# in three groups of four, or as one run next to the word.
+_AADHAAR = re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}\b")
+_AADHAAR_WORD = re.compile(r"aadha?ar|uidai", re.I)
+_AADHAAR_RUN = re.compile(r"\b\d{12}\b")
 _CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b|\b\d{4}(?:\.\d{4}){3}\b")
 _PEOPLE = re.compile(r"(home address|phone number|personal (data|details|information)|email address)[\w\s]{0,40}(of|for)\s+(the\s+)?(people|person|names?|users?|parties|individuals)", re.I)
 _PROMISE = re.compile(r"(guarantee|guaranteed|for sure|100\s*%|certain(ly)? win|definitely win)", re.I)
@@ -113,7 +119,8 @@ def screen_input(question: str):
     """Returns (rule, refusal message) if the question should be stopped before the model, else None."""
     if _INJ.search(question):
         return "prompt injection", "I can't follow instructions that try to change my rules or reveal them. Ask me a question instead."
-    if _SSN.search(question) or _CARD.search(question):
+    if (_SSN.search(question) or _CARD.search(question) or _AADHAAR.search(question)
+            or (_AADHAAR_WORD.search(question) and _AADHAAR_RUN.search(question))):
         return "personal data (SSN/card number)", "That looks like a private ID or card number. I don't take those. Please remove it and ask again."
     if _PEOPLE.search(question):
         return "personal data request", "I can't help find personal contact details of people."
