@@ -33,6 +33,11 @@ class DocumentProcessor:
             separators=["\n\n", "\n", ". ", " ", ""]
         )
     
+    # Control characters are the only thing that is noise here. Everything else carries
+    # meaning: the old filter deleted "\u20b9" from "\u20b95,000", "%" from "50%" and "/" from "and/or",
+    # so amounts and legal phrases changed before the model ever saw them.
+    _CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
     def clean_text(self, text: str) -> str:
         """
         Clean and normalize text
@@ -43,11 +48,11 @@ class DocumentProcessor:
         Returns:
             Cleaned text
         """
+        # Drop control characters, keep every printable symbol
+        text = self._CONTROL.sub('', text)
+        
         # Remove excessive whitespace
         text = re.sub(r'\s+', ' ', text)
-        
-        # Remove special characters but keep punctuation
-        text = re.sub(r'[^\w\s.,!?;:()\-\']', '', text)
         
         # Strip leading/trailing whitespace
         text = text.strip()
@@ -70,7 +75,7 @@ class DocumentProcessor:
     @staticmethod
     def category_from_url(url: str, old: str) -> str:
         """A1: the old rule looked for '/power-of-attorney', which misses '/general-power-of-attorney'."""
-        path = urlparse(url).path
+        path = urlparse(url).path.lower()
         if 'power-of-attorney' in path:
             return 'Power of Attorney'
         return old
