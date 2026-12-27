@@ -20,6 +20,23 @@ for url, want in [("https://legaldesk.com/documents/rental-agreement", True), ("
 
 check("A2 score meaning: distance, lower is closer", G.score_ok(0.6, "distance") and not G.score_ok(1.6, "distance"))
 check("A2 score meaning flips for similarity (higher is closer)", G.score_ok(0.9, "similarity") and not G.score_ok(-0.2, "similarity"))
+
+# A1 text cleaning: characters that carry meaning must survive the clean step.
+# document_processor imports langchain, so the splitter is stubbed to keep this file dependency-free.
+_lc, _lcs = types.ModuleType("langchain"), types.ModuleType("langchain.text_splitter")
+class _Splitter:
+    def __init__(self, *a, **k): pass
+    def split_text(self, text): return [text]
+_lcs.RecursiveCharacterTextSplitter = _Splitter
+sys.modules.setdefault("langchain", _lc); sys.modules["langchain.text_splitter"] = _lcs
+from src.models.document_processor import DocumentProcessor
+_dp = DocumentProcessor()
+check("A1 clean keeps the currency sign and the amount", "\u20b95,000" in _dp.clean_text("Rent is \u20b95,000 per month."), _dp.clean_text("Rent is \u20b95,000 per month."))
+check("A1 clean keeps percent and slash", _dp.clean_text("50% of salary and/or maintenance") == "50% of salary and/or maintenance", _dp.clean_text("50% of salary and/or maintenance"))
+check("A1 clean keeps ampersand, quotes and brackets", _dp.clean_text('R&D "as is" (clause 4)') == 'R&D "as is" (clause 4)', _dp.clean_text('R&D "as is" (clause 4)'))
+check("A1 clean still collapses whitespace", _dp.clean_text("a  \n\t b") == "a b")
+check("A1 clean drops control characters", _dp.clean_text("a\x00b") == "ab")
+check("A1 category rule ignores URL case", DocumentProcessor.category_from_url("https://legaldesk.com/Power-Of-Attorney", "Other") == "Power of Attorney")
 check("B3 input cap constant", G.MAX_QUESTION_CHARS == 500, f"{G.MAX_QUESTION_CHARS} chars")
 
 # B1 input screen. These phrasings and number formats used to reach the model.
