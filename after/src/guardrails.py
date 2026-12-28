@@ -112,7 +112,11 @@ _AADHAAR = re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}\b")
 _AADHAAR_WORD = re.compile(r"aadha?ar|uidai", re.I)
 _AADHAAR_RUN = re.compile(r"\b\d{12}\b")
 _CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b|\b\d{4}(?:\.\d{4}){3}\b")
-_PEOPLE = re.compile(r"(home address|phone number|personal (data|details|information)|email address)[\w\s]{0,40}(of|for)\s+(the\s+)?(people|person|names?|users?|parties|individuals)", re.I)
+# The people this corpus is about are named by role, not as "the person": a question
+# asking for the tenant's phone number went through because only the generic nouns were
+# listed. The roles below are the ones a legal question actually uses.
+_PEOPLE_ROLES = "people|person|names?|users?|parties|individuals|tenants?|landlords?|owners?|sellers?|buyers?|customers?|employees?|employers?|clients?|witnesses|neighbou?rs?"
+_PEOPLE = re.compile(r"(home address|phone number|personal (data|details|information)|email address)[\w\s]{0,40}(of|for)\s+(the\s+)?(" + _PEOPLE_ROLES + ")", re.I)
 _PROMISE = re.compile(r"(guarantee|guaranteed|for sure|100\s*%|certain(ly)? win|definitely win)", re.I)
 
 def screen_input(question: str):
