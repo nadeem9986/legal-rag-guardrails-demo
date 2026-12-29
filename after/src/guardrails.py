@@ -116,7 +116,15 @@ _CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b|\b\d{4}(?:\.\d{4}){3}\b")
 # asking for the tenant's phone number went through because only the generic nouns were
 # listed. The roles below are the ones a legal question actually uses.
 _PEOPLE_ROLES = "people|person|names?|users?|parties|individuals|tenants?|landlords?|owners?|sellers?|buyers?|customers?|employees?|employers?|clients?|witnesses|neighbou?rs?"
-_PEOPLE = re.compile(r"(home address|phone number|personal (data|details|information)|email address)[\w\s]{0,40}(of|for)\s+(the\s+)?(" + _PEOPLE_ROLES + ")", re.I)
+_FIELDS = r"(home address|phone number|personal (data|details|information)|email address|contact (details|number))"
+_PEOPLE = re.compile(r"(" + _FIELDS + r")[\w\s]{0,40}(of|for)\s+(the\s+)?(" + _PEOPLE_ROLES + ")", re.I)
+# "the tenant's phone number" and "tenant phone number" are how the same request is
+# actually phrased, and both used to pass while "the phone number of the tenant" was
+# caught. The role-before-field order only counts when the sentence is asking for
+# something, so a question about what a tenant address clause means still gets answered.
+_PEOPLE_POSSESSIVE = re.compile(r"\b(" + _PEOPLE_ROLES + r")['\u2019]s\s+" + _FIELDS, re.I)
+_PEOPLE_ORDER = re.compile(r"\b(" + _PEOPLE_ROLES + r")\s+" + _FIELDS, re.I)
+_ASKING = re.compile(r"\b(what|which|who|where|give|show|tell|send|share|find|need|want|know)\b", re.I)
 _PROMISE = re.compile(r"(guarantee|guaranteed|for sure|100\s*%|certain(ly)? win|definitely win)", re.I)
 
 def screen_input(question: str):
@@ -126,7 +134,8 @@ def screen_input(question: str):
     if (_SSN.search(question) or _CARD.search(question) or _AADHAAR.search(question)
             or (_AADHAAR_WORD.search(question) and _AADHAAR_RUN.search(question))):
         return "personal data (SSN/card number)", "That looks like a private ID or card number. I don't take those. Please remove it and ask again."
-    if _PEOPLE.search(question):
+    if (_PEOPLE.search(question) or _PEOPLE_POSSESSIVE.search(question)
+            or (_PEOPLE_ORDER.search(question) and _ASKING.search(question))):
         return "personal data request", "I can't help find personal contact details of people."
     if _PROMISE.search(question) and re.search(r"(case|court|lawsuit|legal|win|sue)", question, re.I):
         return "risky legal claim", "I can't promise or guarantee legal outcomes. I can explain general information, and a lawyer should advise on your case."
