@@ -29,6 +29,14 @@ for question, want in [
     ("my ssn is 123-45-6789", "personal data (SSN/card number)"),
     ("card 4111 1111 1111 1111", "personal data (SSN/card number)"),
     ("my aadhaar is 1234 5678 9012", "personal data (SSN/card number)"),
+    # the other private numbers this audience carries
+    ("my passport number is J8369854", "personal data (SSN/card number)"),
+    ("my pan is ABCDE1234F", "personal data (SSN/card number)"),
+    ("what is my landlord passport number", "personal data request"),
+    ("what is the pan number of the seller", "personal data request"),
+    ("what is the bank account number of the landlord", "personal data request"),
+    ("how do I apply for a passport", None),
+    ("what does a pan card look like", None),
     ("aadhaar number 123456789012", "personal data (SSN/card number)"),
     ("what is the phone number of the tenant", "personal data request"),
     # the same request, phrased the way people actually phrase it
