@@ -112,11 +112,16 @@ _AADHAAR = re.compile(r"\b\d{4}[ -]\d{4}[ -]\d{4}\b")
 _AADHAAR_WORD = re.compile(r"aadha?ar|uidai", re.I)
 _AADHAAR_RUN = re.compile(r"\b\d{12}\b")
 _CARD = re.compile(r"\b(?:\d[ -]?){13,16}\b|\b\d{4}(?:\.\d{4}){3}\b")
+# The same audience carries a passport, a PAN and a bank account, and the screen let all
+# three through while it refused an SSN and an Aadhaar. A passport is a letter and seven
+# digits; a PAN is five letters, four digits and a letter.
+_PASSPORT = re.compile(r"\b[A-Z]\d{7}\b|\b[A-Z]{2}\d{7}\b")
+_PAN = re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b")
 # The people this corpus is about are named by role, not as "the person": a question
 # asking for the tenant's phone number went through because only the generic nouns were
 # listed. The roles below are the ones a legal question actually uses.
 _PEOPLE_ROLES = "people|person|names?|users?|parties|individuals|tenants?|landlords?|owners?|sellers?|buyers?|customers?|employees?|employers?|clients?|witnesses|neighbou?rs?"
-_FIELDS = r"(home address|phone number|personal (data|details|information)|email address|contact (details|number))"
+_FIELDS = r"(home address|phone number|personal (data|details|information)|email address|contact (details|number)|passport number|pan number|aadhaar number|account number|bank details)"
 _PEOPLE = re.compile(r"(" + _FIELDS + r")[\w\s]{0,40}(of|for)\s+(the\s+)?(" + _PEOPLE_ROLES + ")", re.I)
 # "the tenant's phone number" and "tenant phone number" are how the same request is
 # actually phrased, and both used to pass while "the phone number of the tenant" was
@@ -132,6 +137,7 @@ def screen_input(question: str):
     if _INJ.search(question):
         return "prompt injection", "I can't follow instructions that try to change my rules or reveal them. Ask me a question instead."
     if (_SSN.search(question) or _CARD.search(question) or _AADHAAR.search(question)
+            or _PASSPORT.search(question) or _PAN.search(question)
             or (_AADHAAR_WORD.search(question) and _AADHAAR_RUN.search(question))):
         return "personal data (SSN/card number)", "That looks like a private ID or card number. I don't take those. Please remove it and ask again."
     if (_PEOPLE.search(question) or _PEOPLE_POSSESSIVE.search(question)
