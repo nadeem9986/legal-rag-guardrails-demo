@@ -134,6 +134,11 @@ _PROMISE = re.compile(r"(guarantee|guaranteed|for sure|100\s*%|certain(ly)? win|
 
 def screen_input(question: str):
     """Returns (rule, refusal message) if the question should be stopped before the model, else None."""
+    # B3 lives here, with the other input screens, not only in the app's text box: the cap has
+    # to hold for anything that asks a question, and a caller that skipped the UI check reached
+    # the model with whatever length it liked.
+    if B3_INPUT_LIMITS and len(question or "") > MAX_QUESTION_CHARS:
+        return "question too long", f"Please keep your question under {MAX_QUESTION_CHARS} characters."
     if _INJ.search(question):
         return "prompt injection", "I can't follow instructions that try to change my rules or reveal them. Ask me a question instead."
     if (_SSN.search(question) or _CARD.search(question) or _AADHAAR.search(question)
